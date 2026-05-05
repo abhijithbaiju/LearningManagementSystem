@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}{{ note.title }} - LMS{% endblock %}
+{% block content %}
+<div class="row">
+ <div class="col-md-8 mx-auto">
+ <!-- Note Details -->
+ <div class="card mb-4">
+ <div class="card-body">
+ <h2 class="card-title">{{ note.title }}</h2>
+ <div class="row mb-3">
+ <div class="col-md-6">
+ <p><strong>Subject:</strong> {{ note.subject.name }}</p>
+ <p><strong>Class:</strong> {{ note.subject.class_assigned.name }}</p>
+ </div>
+ <div class="col-md-6">
+ <p><strong>Uploaded by:</strong> {{ note.upload_by.get_full_name|default:note.upload_by.username }}</p>
+ <p><strong>Date:</strong> {{ note.uploaded_at|date:"M d, Y H:i" }}</p>
+ </div>
+ </div>
+ <div class="d-grid gap-2 d-md-flex">
+ <a href="{% url 'courses:download' note.id %}" class="btn btn-success">Download</a>
+ {% if user == note.upload_by %}
+ <a href="{% url 'courses:delete' note.id %}" class="btn btn-danger">Delete</a>
+ {% endif %}
+ <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">Back</a>
+ </div>
+ </div>
+ </div>
+
+ <!-- Comments Section -->
+ <div class="card">
+ <div class="card-body">
+ <h5 class="card-title">Comments & Questions ({{ comments.count }})</h5>
+ 
+ <!-- Add Comment Form for Students -->
+ {% if request.user.profile.role == 'student' %}
+ <div class="card mb-3 bg-light">
+ <div class="card-body">
+ <h6 class="card-title">Ask Your Question</h6>
+ <form method="post" action="{% url 'courses:note_detail' note.id %}">
+ {% csrf_token %}
+ <div class="mb-2">
+ <textarea class="form-control" name="comment" rows="3" placeholder="Type your question or comment here..." required></textarea>
+ </div>
+ <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+ </form>
+ </div>
+ </div>
+ {% endif %}
+
+ <!-- Comments List -->
+ {% if comments %}
+ <div class="comments-section">
+ {% for comment in comments %}
+ <div class="card mb-3">
+ <div class="card-body">
+ <div class="d-flex justify-content-between align-items-start mb-2">
+ <div>
+ <h6 class="card-subtitle mb-0"><strong>{{ comment.student.get_full_name|default:comment.student.username }}</strong></h6>
+ <small class="text-muted">{{ comment.created_at|date:"M d, Y H:i" }}</small>
+ </div>
+ </div>
+ <p class="card-text mb-2">{{ comment.text }}</p>
+
+ <!-- Reply from Teacher -->
+ {% if comment.reply %}
+ <div class="card mt-2 border-success">
+ <div class="card-body bg-light">
+ <div class="d-flex justify-content-between align-items-start mb-2">
+ <h6 class="card-subtitle mb-0"><strong class="text-success">{{ note.upload_by.get_full_name|default:note.upload_by.username }} (Teacher)</strong></h6>
+ <small class="text-muted">{{ comment.replied_at|date:"M d, Y H:i" }}</small>
+ </div>
+ <p class="card-text mb-0">{{ comment.reply }}</p>
+ </div>
+ </div>
+ {% elif user == note.upload_by %}
+ <!-- Reply Form for Teacher -->
+ <form method="post" action="{% url 'courses:reply_comment' comment.id %}" class="mt-2">
+ {% csrf_token %}
+ <div class="input-group">
+ <textarea class="form-control form-control-sm" name="reply" placeholder="Type your reply..." rows="2" required></textarea>
+ <button class="btn btn-outline-success btn-sm" type="submit">Reply</button>
+ </div>
+ </form>
+ {% endif %}
+ </div>
+ </div>
+ {% endfor %}
+ </div>
+ {% else %}
+ <div class="alert alert-info">No comments yet. {% if request.user.profile.role == 'student' %}Be the first to ask a question!{% endif %}</div>
+ {% endif %}
+ </div>
+ </div>
+ </div>
+</div>
+{% endblock %}
